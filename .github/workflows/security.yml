@@ -32,7 +32,9 @@ jobs:
     permissions:
       contents: read
       issues: write # the security-drift issue on scheduled runs
-      id-token: write # auto-fix: AWS role for Bedrock and the Claude App token
+      # auto-fix: AWS role for Bedrock and the Claude App token; the scans:
+      # the roles that sign for the module read tokens
+      id-token: write
     uses: luthersystems/.github/.github/workflows/security.yml@v1
     with:
       # After a scheduled scan of main fails, Claude opens a PR for a safe
@@ -41,5 +43,6 @@ jobs:
       autofix: true
       # libmxf imports substrate, which imports license; both are private.
       goprivate: github.com/luthersystems/substrate,github.com/luthersystems/license
-    secrets:
-      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      # Read them with one-hour tokens from the read-only Apps, signed for in
+      # AWS KMS through OIDC, so no key is stored in this repo.
+      go-modules-kms: true
