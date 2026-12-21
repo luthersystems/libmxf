@@ -25,6 +25,7 @@ jobs:
     permissions:
       contents: read
       issues: read # the work marker gate reads each named issue's state
+      id-token: write # OIDC to the roles that sign for the module read tokens
     uses: luthersystems/.github/.github/workflows/quality.yml@v1
     with:
       # libmxf is a library: other modules import its decoders (MxfDecode,
@@ -35,7 +36,6 @@ jobs:
       api-break-directories: .
       # libmxf imports substrate, which imports license; both are private.
       goprivate: github.com/luthersystems/substrate,github.com/luthersystems/license
-    secrets:
-      # One read-only deploy key for substrate and one for license, the same
-      # secret the CI and security workflows use.
-      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      # Read them with one-hour tokens from the read-only Apps, signed for in
+      # AWS KMS through OIDC, so no key is stored in this repo.
+      go-modules-kms: true

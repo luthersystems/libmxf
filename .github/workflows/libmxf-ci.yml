@@ -42,6 +42,9 @@ jobs:
   test-go:
     needs: changes
     if: needs.changes.outputs.code != 'false'
+    permissions:
+      contents: read
+      id-token: write # OIDC to the roles that sign for the module read tokens
     runs-on: ubuntu-latest
     container:
       image: luthersystems/build-go:v0.1.41
@@ -56,14 +59,16 @@ jobs:
     - uses: actions/checkout@v7.0.1
       with:
         lfs: false
-    # SSH_PRIVATE_KEY holds one read-only deploy key for substrate and one
-    # for license, each after a line that names its repository. Terraform
-    # makes both (common-infrastructure github-org-admin/deploy_keys.json),
-    # and this action, the one the shared security workflow uses, gives
-    # each its own SSH alias.
+    # One-hour read tokens for substrate and license (both private), one
+    # from each read-only App: luther-go-modules-substrate-read and
+    # luther-go-modules-read. They replaced the two deploy keys. Each App's
+    # key lives only in AWS KMS: the job signs the App's JWT through an OIDC
+    # role that may only sign, and only libmxf may assume the substrate one
+    # (common-infrastructure github-org-admin/go_modules_app.tf). So no
+    # secret is stored here, and the job needs id-token: write.
     - uses: luthersystems/.github/actions/go-private-modules@v1
       with:
-        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        kms: true
         goprivate: github.com/luthersystems/substrate,github.com/luthersystems/license
     - name: Run CI tests
       run: make go-citest
